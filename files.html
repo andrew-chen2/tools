@@ -3,21 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>File transfer</title>
+    <link rel="stylesheet" href="src/files.css">
 </head>
 <body>
     <a href="index.html">Home</a>
 
-    <form id="connect-form">
+    <form id="conn-form">
         <h3>Enter a code to start a connection</h3>
         <label for="code">Code:</label>
         <input id="code" type="text">
-        <button type="submit">Connect</button>
+        <button id="conn-btn" type="submit">Connect</button>
+        <span id="message"></span>
     </form>
-    <div>
+
+    <div id="my-code-container">
         <span>My code: </span>
         <span id="my-code"></span>
         <button id="copy-btn">Copy code</button>
+    </div>
+
+    <div id="conn-container">
+        <h3 id="conn-title"></h3>
+        <div>
+            <button id="disconnect-btn">Disconnect</button>
+        </div>
     </div>
 
     <script type="module" src="src/files.js"></script>
