@@ -20,9 +20,12 @@ const conn_container = document.getElementById("conn-container");
 const conn_title = document.getElementById("conn-title");
 const disconnect_btn = document.getElementById("disconnect-btn");
 
-let conn = null;
 const MY_CODE = generateCode();
 const peer = new Peer(MY_CODE);
+
+let conn = null;
+
+// Helpers
 
 let messageTimeout;
 
@@ -50,6 +53,8 @@ const disconnected = () => {
     conn_title.innerHTML = "";
 }
 
+// Connection stuff
+
 const setupConnection = (new_conn) => {
     if (conn && conn.open) {
         new_conn.close();
@@ -73,6 +78,8 @@ const setupConnection = (new_conn) => {
     });
 }
 
+// Peer events
+
 peer.on("open", (id) => {
     my_code.textContent = id;
 });
@@ -88,6 +95,8 @@ peer.on("error", (err) => {
         console.log(err.type)
     }
 })
+
+// DOM event listeners
 
 copy_btn.addEventListener("click", () => {
     if (my_code.textContent != "") {
