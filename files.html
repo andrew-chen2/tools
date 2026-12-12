@@ -11,8 +11,8 @@
 
     <form id="conn-form">
         <h3>Enter a code to start a connection</h3>
-        <label for="code">Code:</label>
-        <input id="code" type="text">
+        <label for="code-input">Code:</label>
+        <input id="code-input" type="text" required>
         <button id="conn-btn" type="submit">Connect</button>
         <span id="message"></span>
     </form>
@@ -24,10 +24,28 @@
     </div>
 
     <div id="conn-container">
-        <h3 id="conn-title"></h3>
-        <div>
-            <button id="disconnect-btn">Disconnect</button>
+        <div style="display: flex; align-items: center;">
+            <h3 id="conn-title"></h3>
+            <div>
+                <button id="disconnect-btn">Disconnect</button>
+            </div>
         </div>
+        <div>
+            <form id="upload-form">
+                <h4>Upload a file to transfer</h4>
+                <input id="file-input" type="file" multiple required>
+                <button id="transfer-btn" type="submit">Transfer</button>
+                <span id="upload-message"></span>
+            </form>
+        </div>
+    </div>
+
+    <div>
+        <h4>Received files</h4>
+        <ul id="file-list"></ul>
+
+        <h4>Sent files</h4>
+        <ul id="sent-list"></ul>
     </div>
 
     <script type="module" src="src/files.js"></script>
