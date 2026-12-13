@@ -5,3 +5,11 @@
 #conn-title {
     margin-right: 1rem;
 }
+
+header {
+    background-color: lightgrey;
+}
+
+h4, h3, ul {
+    margin-block: 0;
+}
