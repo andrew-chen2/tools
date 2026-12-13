@@ -247,12 +247,14 @@ const setupConnection = (new_conn, current_attempt = null) => {
                 return;
             }
 
+            const validated_chunks = Number.isInteger(data.total_chunks) && data.total_chunks > 0 ? data.total_chunks : 1;
+
             incoming_files.set(data.file_id, {
                 filename: data.filename || "download",
                 filetype: data.filetype,
-                total_chunks: Number.isInteger(data.total_chunks) && data.total_chunks > 0 ? data.total_chunks : 1,
+                total_chunks: validated_chunks,
                 received_count: 0,
-                chunks: new Array(data.total_chunks)
+                chunks: new Array(validated_chunks)
             });
         } else if (data?.type === "FILE_CHUNK") {
             const transfer = incoming_files.get(data.file_id);
