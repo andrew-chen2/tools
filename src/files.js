@@ -424,6 +424,7 @@ upload_form.addEventListener("submit", async (e) => {
 });
 
 window.addEventListener("beforeunload", () => {
+    conn?.close();
     for (const url of download_urls) {
         URL.revokeObjectURL(url);
     }
