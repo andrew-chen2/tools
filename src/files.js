@@ -417,6 +417,7 @@ upload_form.addEventListener("submit", async (e) => {
     if (!files || !conn) return;
 
     upload_form.reset();
+    transfer_btn.disabled = true;
 
     for (const file of files) {
         await sendFile(file);
@@ -428,4 +429,8 @@ window.addEventListener("beforeunload", () => {
     for (const url of download_urls) {
         URL.revokeObjectURL(url);
     }
+});
+
+file_input.addEventListener("change", () => {
+    transfer_btn.disabled = file_input.files.length === 0;
 });
