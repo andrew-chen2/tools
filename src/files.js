@@ -226,7 +226,7 @@ const setupConnection = (new_conn, current_attempt = null) => {
             incoming_files.set(data.file_id, {
                 filename: data.filename || "download",
                 filetype: data.filetype,
-                total_chunks: data.total_chunks,
+                total_chunks: Number.isInteger(data.total_chunks) && data.total_chunks > 0 ? data.total_chunks : 1,
                 received_count: 0,
                 chunks: new Array(data.total_chunks)
             });
