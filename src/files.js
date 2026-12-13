@@ -32,6 +32,7 @@ const MY_CODE = generateCode();
 const peer = new Peer(MY_CODE);
 
 let conn = null;
+const incoming_files = new Map();
 
 // Helpers
 
@@ -67,6 +68,95 @@ const disconnected = () => {
     my_code_container.style.display = "block";
     conn_container.style.display = "none";
     conn_title.innerHTML = "";
+    incoming_files.clear();
+    conn = null;
+}
+
+const sendFile = async (file) => {
+    const CHUNK_SIZE = 64 * 1024;
+    const MAX_BUFFERED = 256 * 1024;
+    const file_id = crypto.randomUUID();
+    const total_chunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+    const data_channel = conn.dataChannel;
+
+    data_channel.bufferedAmountLowThreshold = 64 * 1024;
+
+    let is_settled = false;
+
+    const li = document.createElement("li");
+    li.textContent = file.name;
+
+    sent_list.appendChild(li);
+
+    const cleanup = () => {
+        conn.off("data", handleConfirm);
+        conn.off("close", handleAbort);
+        conn.off("error", handleAbort);
+    };
+
+    const fail = (message) => {
+        if (is_settled) return;
+        is_settled = true;
+        cleanup();
+        li.textContent = file.name + ` Failed (${message})!`;
+        li.style.color = "red";
+    };
+
+    const handleConfirm = (data) => {
+        if (data?.type === "TRANSFER_CONFIRM" && data.file_id === file_id) {
+            is_settled = true;
+            cleanup();
+            li.textContent = file.name;
+        }
+    };
+
+    const handleAbort = () => fail("Connection lost");
+
+    conn.on("data", handleConfirm);
+    conn.on("close", handleAbort);
+    conn.on("error", handleAbort);
+
+    const waitForBufferDrain = () => new Promise((resolve) => {
+        if (data_channel.bufferedAmount <= MAX_BUFFERED || is_settled) return resolve();
+        const onLow = () => {
+            data_channel.removeEventListener("bufferedamountlow", onLow);
+            resolve();
+        };
+        data_channel.addEventListener("bufferedamountlow", onLow);
+    });
+
+    try {
+        conn.send({
+            type: "FILE_META",
+            file_id,
+            filename: file.name,
+            filetype: file.type,
+            total_chunks
+        });
+
+        for (let chunk_index = 0; chunk_index < total_chunks; chunk_index++) {
+            if (is_settled || !conn.open) return;
+
+            await waitForBufferDrain();
+            if (is_settled || !conn.open) return;
+
+            const start = chunk_index * CHUNK_SIZE;
+            const end = Math.min(start + CHUNK_SIZE, file.size);
+            const buffer = await file.slice(start, end).arrayBuffer();
+
+            conn.send({
+                type: "FILE_CHUNK",
+                file_id,
+                chunk_index,
+                buffer
+            });
+
+            const percentage = file.size === 0 ? 100 : Math.round((end / file.size) * 100);
+            li.textContent = file.name + ` (${percentage}%)`;
+        }
+    } catch (err) {
+        fail(err.message || "Transfer failed");
+    }
 }
 
 // Connection stuff
@@ -94,34 +184,46 @@ const setupConnection = (new_conn) => {
     });
 
     conn.on("data", (data) => {
-        if (data?.type === "FILE_TRANSFER") {
-            const blob = new Blob([data.file], { type: data.filetype });
-            const download_url = URL.createObjectURL(blob);
+        if (data?.type === "FILE_META") {
+            incoming_files.set(data.file_id, {
+                filename: data.filename || "download",
+                filetype: data.filetype,
+                total_chunks: data.total_chunks,
+                received_count: 0,
+                chunks: new Array(data.total_chunks)
+            });
+        } else if (data?.type === "FILE_CHUNK") {
+            const transfer = incoming_files.get(data.file_id);
+            if (!transfer) return;
 
-            const span = document.createElement("span");
-            span.innerHTML = data.filename || 'download';
-            span.style.marginRight = "1rem";
+            transfer.chunks[data.chunk_index] = data.buffer;
+            transfer.received_count++;
 
-            const a = document.createElement("a");
-            a.href = download_url;
-            a.download = data.filename || 'download';
-            a.innerHTML = "Download file";
+            if (transfer.received_count == transfer.total_chunks) {
+                const blob = new Blob(transfer.chunks, { type: transfer.filetype });
+                const download_url = URL.createObjectURL(blob);
 
-            const li = document.createElement("li");
-            li.appendChild(span);
-            li.appendChild(a);
-            
-            file_list.appendChild(li);
+                const span = document.createElement("span");
+                span.textContent = transfer.filename;
+                span.style.marginRight = "1rem";
 
-            conn.send({
-                type: "TRANSFER_CONFIRM",
-                filename: data.filename
-            })
-        } else if (data?.type === "TRANSFER_CONFIRM") {
-            const li = document.createElement("li");
-            li.innerHTML = data.filename;
+                const a = document.createElement("a");
+                a.href = download_url;
+                a.download = transfer.filename;
+                a.textContent = "Download file";
 
-            sent_list.appendChild(li);
+                const li = document.createElement("li");
+                li.appendChild(span);
+                li.appendChild(a);
+                file_list.appendChild(li);
+
+                incoming_files.delete(data.file_id);
+
+                conn.send({
+                    type: "TRANSFER_CONFIRM",
+                    file_id: data.file_id
+                });
+            }
         }
     });
 }
@@ -140,7 +242,7 @@ peer.on("error", (err) => {
     if (err.type === "peer-unavailable") {
         setMessage("Code not found!");
     } else {
-        console.log(err.type)
+        setMessage(err.type);
     }
 })
 
@@ -168,14 +270,14 @@ conn_form.addEventListener("submit", (e) => {
 
     conn_form.reset();
     setMessage("Connecting...");
-    setupConnection(peer.connect(input_code));
+    setupConnection(peer.connect(input_code, { reliable: true }));
 });
 
 disconnect_btn.addEventListener("click", () => {
     if (conn) conn.close();
 });
 
-upload_form.addEventListener("submit", (e) => {
+upload_form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
     const files = [...file_input.files];
@@ -184,11 +286,6 @@ upload_form.addEventListener("submit", (e) => {
     upload_form.reset();
 
     for (const file of files) {
-        conn.send({
-            type: "FILE_TRANSFER",
-            file: file,
-            filename: file.name,
-            filetype: file.type
-        });
+        await sendFile(file);
     }
 });
