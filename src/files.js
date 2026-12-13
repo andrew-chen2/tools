@@ -288,6 +288,7 @@ conn_form.addEventListener("submit", (e) => {
     if (conn && conn.open) return;
     if (!input_code) return;
     if (input_code == MY_CODE) {
+        conn_form.reset();
         setMessage("You can't connect to yourself!");
         return;
     }
