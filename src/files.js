@@ -241,6 +241,10 @@ const setupConnection = (new_conn, current_attempt = null) => {
 
     conn.on("data", (data) => {
         if (data?.type === "FILE_META") {
+            if (typeof data.file_id !== "string" || !data.file_id.trim() || incoming_files.has(data.file_id)) {
+                return;
+            }
+
             incoming_files.set(data.file_id, {
                 filename: data.filename || "download",
                 filetype: data.filetype,
@@ -251,6 +255,10 @@ const setupConnection = (new_conn, current_attempt = null) => {
         } else if (data?.type === "FILE_CHUNK") {
             const transfer = incoming_files.get(data.file_id);
             if (!transfer) return;
+
+            if (!Number.isInteger(data.chunk_index) || data.chunk_index < 0 || data.chunk_index >= transfer.total_chunks) {
+                return;
+            }
 
             if (transfer.chunks[data.chunk_index] === undefined) {
                 transfer.chunks[data.chunk_index] = data.buffer;
