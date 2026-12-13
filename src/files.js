@@ -234,7 +234,7 @@ const setupConnection = (new_conn, current_attempt = null) => {
             const transfer = incoming_files.get(data.file_id);
             if (!transfer) return;
 
-            if (transfer.chunks[data.chunk_index === undefined]) {
+            if (transfer.chunks[data.chunk_index] === undefined) {
                 transfer.chunks[data.chunk_index] = data.buffer;
                 transfer.received_count++;
             }
