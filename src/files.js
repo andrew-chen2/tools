@@ -39,18 +39,18 @@ const incoming_files = new Map();
 let messageTimeout;
 const setMessage = (text) => {
     clearTimeout(messageTimeout);
-    message.innerHTML = text;
+    message.textContent = text;
     messageTimeout = setTimeout(() => {
-        message.innerHTML = "";
+        message.textContent = "";
     }, 3000);
 }
 
 let copyMessageTimeout;
 const setCopyMessage = (text) => {
     clearTimeout(copyMessageTimeout);
-    copy_message.innerHTML = text;
+    copy_message.textContent = text;
     copyMessageTimeout = setTimeout(() => {
-        copy_message.innerHTML = "";
+        copy_message.textContent = "";
     }, 1000);
 }
 
@@ -58,18 +58,27 @@ const connected = (peer_id) => {
     conn_form.style.display = "none";
     my_code_container.style.display = "none";
     conn_container.style.display = "block";
-    conn_title.innerHTML = "You are connected to: " + peer_id;
-    message.innerHTML = "";
-    copy_btn.innerHTML = "Copy code";
+    conn_title.textContent = "You are connected to: " + peer_id;
+    message.textContent = "";
+    copy_btn.textContent = "Copy code";
 }
 
 const disconnected = () => {
+    conn_btn.disabled = false;
     conn_form.style.display = "block";
     my_code_container.style.display = "block";
     conn_container.style.display = "none";
-    conn_title.innerHTML = "";
+    conn_title.textContent = "";
     incoming_files.clear();
     conn = null;
+}
+
+let pending_timeout = null;
+let attempt_id = 0;
+
+const clearPendingAttempt = () => {
+    clearTimeout(pending_timeout);
+    pending_timeout = null;
 }
 
 const sendFile = async (file) => {
@@ -161,24 +170,34 @@ const sendFile = async (file) => {
 
 // Connection stuff
 
-const setupConnection = (new_conn) => {
+const setupConnection = (new_conn, current_attempt = null) => {
     if (conn && conn.open) {
         new_conn.close();
+        conn_btn.disabled = false;
         return;
     }
 
     conn = new_conn;
 
     conn.on("open", () => {
+        if (current_attempt !== null && current_attempt !== attempt_id) {
+            new_conn.close();
+            return;
+        }
+        clearPendingAttempt();
         connected(conn.peer);
     });
 
     conn.on("close", () => {
+        if (conn !== new_conn) return;
+        clearPendingAttempt();
         setMessage("Connection closed!");
         disconnected();
     });
 
     conn.on("error", () => {
+        if (conn !== new_conn) return;
+        clearPendingAttempt();
         setMessage("Connection error!");
         disconnected();
     });
@@ -240,6 +259,12 @@ peer.on("connection", (incoming_conn) => {
 });
 
 peer.on("error", (err) => {
+    clearPendingAttempt();
+    if (conn && !conn.open) {
+        conn.close();
+        conn = null;
+    }
+    conn_btn.disabled = false;
     if (err.type === "peer-unavailable") {
         setMessage("Code not found!");
     } else {
@@ -260,15 +285,36 @@ conn_form.addEventListener("submit", (e) => {
     e.preventDefault();
 
     const input_code = code_input.value.trim().toUpperCase();
+    if (conn && conn.open) return;
     if (!input_code) return;
     if (input_code == MY_CODE) {
         setMessage("You can't connect to yourself!");
         return;
     }
 
+    if (conn && !conn.open) {
+        conn.close();
+        conn = null;
+    }
+
+    clearPendingAttempt();
+    const current_attempt = ++attempt_id;
+
+    conn_btn.disabled = true;
     conn_form.reset();
     setMessage("Connecting...");
-    setupConnection(peer.connect(input_code, { reliable: true }));
+
+    const new_conn = peer.connect(input_code, { reliable: true });
+    setupConnection(new_conn, current_attempt);
+
+    pending_timeout = setTimeout(() => {
+        if (current_attempt !== attempt_id || (conn && conn.open)) return;
+        if (conn === new_conn) {
+            new_conn.close();
+            conn = null;
+        } conn_btn.disabled = false;
+        setMessage("Connection timed out.");
+    }, 5000);
 });
 
 disconnect_btn.addEventListener("click", () => {
