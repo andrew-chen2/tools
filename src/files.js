@@ -100,6 +100,8 @@ const createDownloadLink = (blob, filename) => {
     return a;
 };
 
+// File sending
+
 const sendFile = async (file) => {
     const CHUNK_SIZE = 256 * 1024;
     const MAX_BUFFERED = 1024 * 1024;
@@ -362,7 +364,7 @@ conn_form.addEventListener("submit", (e) => {
 });
 
 disconnect_btn.addEventListener("click", () => {
-    if (conn) conn.close();
+    if (confirm("Are you sure you want to disconnect?") == true && conn) conn.close();
 });
 
 upload_form.addEventListener("submit", async (e) => {
