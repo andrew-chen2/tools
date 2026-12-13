@@ -233,8 +233,10 @@ const setupConnection = (new_conn, current_attempt = null) => {
             const transfer = incoming_files.get(data.file_id);
             if (!transfer) return;
 
-            transfer.chunks[data.chunk_index] = data.buffer;
-            transfer.received_count++;
+            if (transfer.chunks[data.chunk_index === undefined]) {
+                transfer.chunks[data.chunk_index] = data.buffer;
+                transfer.received_count++;
+            }
 
             if (transfer.received_count == transfer.total_chunks) {
                 const blob = new Blob(transfer.chunks, { type: transfer.filetype });
