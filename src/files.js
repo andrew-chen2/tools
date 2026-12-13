@@ -108,8 +108,9 @@ const sendFile = async (file) => {
     const file_id = crypto.randomUUID();
     const total_chunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
     const data_channel = conn?.dataChannel;
+    const peer_connection = conn?.peerConnection;
     
-    if (!conn || !conn.open || !data_channel) return;
+    if (!conn || !conn.open || !data_channel || !peer_connection) return;
 
     data_channel.bufferedAmountLowThreshold = 64 * 1024;
 
@@ -134,6 +135,7 @@ const sendFile = async (file) => {
             resolve();
         }
         data_channel.removeEventListener("close", handleAbort);
+        peer_connection.removeEventListener("iceconnectionstatechange", handleIceStateChange);
         conn?.off("data", handleConfirm);
         conn?.off("close", handleAbort);
         conn?.off("error", handleAbort);
@@ -163,6 +165,24 @@ const sendFile = async (file) => {
     conn.on("error", handleAbort);
 
     data_channel.addEventListener("close", handleAbort);
+
+    const handleIceStateChange = () => {
+        const state = peer_connection.iceConnectionState;
+
+        if (state === "failed" || state === "closed") {
+            handleAbort();
+        }
+
+        if (state === "disconnected") {
+            setTimeout(() => {
+                if (state != "connected" && state != "completed") {
+                    handleAbort();
+                }
+            }, 3000);
+        }
+    };
+
+    peer_connection.addEventListener("iceconnectionstatechange", handleIceStateChange);
 
     const waitForBufferDrain = () => new Promise((resolve) => {
         if (data_channel.bufferedAmount <= MAX_BUFFERED || is_settled || !conn?.open) return resolve();
@@ -224,7 +244,7 @@ const sendFile = async (file) => {
             is_settled = true;
             cleanup();
             li.textContent = file.name + " (Unconfirmed)";
-        }, 5000);
+        }, 3000);
     }
 }
 
