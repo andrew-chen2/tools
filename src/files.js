@@ -101,8 +101,8 @@ const createDownloadLink = (blob, filename) => {
 };
 
 const sendFile = async (file) => {
-    const CHUNK_SIZE = 64 * 1024;
-    const MAX_BUFFERED = 256 * 1024;
+    const CHUNK_SIZE = 256 * 1024;
+    const MAX_BUFFERED = 1024 * 1024;
     const file_id = crypto.randomUUID();
     const total_chunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
     const data_channel = conn?.dataChannel;
