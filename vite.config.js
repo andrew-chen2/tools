@@ -5,8 +5,8 @@ export default defineConfig({
     build: {
         rollupOptions: {
             input: {
-                main: resolve(__dirname, 'index.html'),
-                files: resolve(__dirname, 'files.html'),
+                main: resolve(import.meta.dirname, 'index.html'),
+                files: resolve(import.meta.dirname, 'files.html'),
             },
         },
     },
