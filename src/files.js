@@ -105,11 +105,14 @@ const sendFile = async (file) => {
     const MAX_BUFFERED = 256 * 1024;
     const file_id = crypto.randomUUID();
     const total_chunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
-    const data_channel = conn.dataChannel;
+    const data_channel = conn?.dataChannel;
+    
+    if (!conn || !conn.open || !data_channel) return;
 
     data_channel.bufferedAmountLowThreshold = 64 * 1024;
 
     let is_settled = false;
+    let active_low_listener = null;
 
     const li = document.createElement("li");
     li.textContent = file.name;
@@ -117,9 +120,13 @@ const sendFile = async (file) => {
     sent_list.appendChild(li);
 
     const cleanup = () => {
-        conn.off("data", handleConfirm);
-        conn.off("close", handleAbort);
-        conn.off("error", handleAbort);
+        if (active_low_listener && data_channel) {
+            data_channel.removeEventListener("bufferedamountlow", active_low_listener);
+            active_low_listener = null;
+        }
+        conn?.off("data", handleConfirm);
+        conn?.off("close", handleAbort);
+        conn?.off("error", handleAbort);
     };
 
     const fail = (message) => {
@@ -145,11 +152,13 @@ const sendFile = async (file) => {
     conn.on("error", handleAbort);
 
     const waitForBufferDrain = () => new Promise((resolve) => {
-        if (data_channel.bufferedAmount <= MAX_BUFFERED || is_settled) return resolve();
+        if (data_channel.bufferedAmount <= MAX_BUFFERED || is_settled || !conn?.open) return resolve();
         const onLow = () => {
+            active_low_listener = null;
             data_channel.removeEventListener("bufferedamountlow", onLow);
             resolve();
         };
+        active_low_listener = onLow;
         data_channel.addEventListener("bufferedamountlow", onLow);
     });
 
@@ -163,10 +172,19 @@ const sendFile = async (file) => {
         });
 
         for (let chunk_index = 0; chunk_index < total_chunks; chunk_index++) {
-            if (is_settled || !conn.open) return;
+            if (is_settled) return;
+            if (!conn.open) {
+                fail("Connection lost");
+                requestAnimationFrame;
+            }
 
             await waitForBufferDrain();
-            if (is_settled || !conn.open) return;
+
+            if (is_settled) return;
+            if (!conn.open) {
+                fail("Connection lost");
+                requestAnimationFrame;
+            }
 
             const start = chunk_index * CHUNK_SIZE;
             const end = Math.min(start + CHUNK_SIZE, file.size);
