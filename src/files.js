@@ -15,6 +15,7 @@ const message = document.getElementById("message");
 const my_code_container = document.getElementById("my-code-container");
 const my_code = document.getElementById("my-code");
 const copy_btn = document.getElementById("copy-btn");
+const copy_message = document.getElementById("copy-message");
 
 const conn_container = document.getElementById("conn-container");
 const conn_title = document.getElementById("conn-title");
@@ -23,7 +24,6 @@ const disconnect_btn = document.getElementById("disconnect-btn");
 const upload_form = document.getElementById("upload-form");
 const file_input = document.getElementById("file-input");
 const transfer_btn = document.getElementById("transfer-btn");
-const upload_message = document.getElementById("upload-message");
 
 const file_list = document.getElementById("file-list");
 const sent_list = document.getElementById("sent-list");
@@ -45,13 +45,13 @@ const setMessage = (text) => {
     }, 3000);
 }
 
-let uploadMessageTimeout;
-const setUploadMessage = (text) => {
-    clearTimeout(uploadMessageTimeout);
-    upload_message.innerHTML = text;
-    uploadMessageTimeout = setTimeout(() => {
-        upload_message.innerHTML = "";
-    }, 3000);
+let copyMessageTimeout;
+const setCopyMessage = (text) => {
+    clearTimeout(copyMessageTimeout);
+    copy_message.innerHTML = text;
+    copyMessageTimeout = setTimeout(() => {
+        copy_message.innerHTML = "";
+    }, 1000);
 }
 
 const connected = (peer_id) => {
@@ -232,6 +232,7 @@ const setupConnection = (new_conn) => {
 
 peer.on("open", (id) => {
     my_code.textContent = id;
+    copy_btn.disabled = false;
 });
 
 peer.on("connection", (incoming_conn) => {
@@ -251,10 +252,7 @@ peer.on("error", (err) => {
 copy_btn.addEventListener("click", () => {
     if (my_code.textContent != "") {
         navigator.clipboard.writeText(my_code.textContent);
-        copy_btn.innerHTML = "Copied!";
-        setTimeout(() => {
-            copy_btn.innerHTML = "Copy code";
-        }, 1000);
+        setCopyMessage("Copied to clipboard!");
     }
 });
 
