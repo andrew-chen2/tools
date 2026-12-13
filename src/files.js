@@ -115,6 +115,8 @@ const sendFile = async (file) => {
 
     let is_settled = false;
     let active_low_listener = null;
+    let active_low_resolve = null;
+    let confirm_timeout;
 
     const li = document.createElement("li");
     li.textContent = file.name;
@@ -122,10 +124,16 @@ const sendFile = async (file) => {
     sent_list.appendChild(li);
 
     const cleanup = () => {
-        if (active_low_listener && data_channel) {
+        if (active_low_listener) {
             data_channel.removeEventListener("bufferedamountlow", active_low_listener);
             active_low_listener = null;
         }
+        if (active_low_resolve) {
+            const resolve = active_low_resolve;
+            active_low_resolve = null;
+            resolve();
+        }
+        data_channel.removeEventListener("close", handleAbort);
         conn?.off("data", handleConfirm);
         conn?.off("close", handleAbort);
         conn?.off("error", handleAbort);
@@ -141,6 +149,7 @@ const sendFile = async (file) => {
 
     const handleConfirm = (data) => {
         if (data?.type === "TRANSFER_CONFIRM" && data.file_id === file_id) {
+            clearTimeout(confirm_timeout);
             is_settled = true;
             cleanup();
             li.textContent = file.name;
@@ -153,14 +162,18 @@ const sendFile = async (file) => {
     conn.on("close", handleAbort);
     conn.on("error", handleAbort);
 
+    data_channel.addEventListener("close", handleAbort);
+
     const waitForBufferDrain = () => new Promise((resolve) => {
         if (data_channel.bufferedAmount <= MAX_BUFFERED || is_settled || !conn?.open) return resolve();
         const onLow = () => {
             active_low_listener = null;
+            active_low_resolve = null;
             data_channel.removeEventListener("bufferedamountlow", onLow);
             resolve();
         };
         active_low_listener = onLow;
+        active_low_resolve = resolve;
         data_channel.addEventListener("bufferedamountlow", onLow);
     });
 
@@ -204,6 +217,14 @@ const sendFile = async (file) => {
         }
     } catch (err) {
         fail(err.message || "Transfer failed");
+    }
+
+    if (!is_settled) {
+        confirm_timeout = setTimeout(() => {
+            is_settled = true;
+            cleanup();
+            li.textContent = file.name + " (Unconfirmed)";
+        }, 5000);
     }
 }
 
