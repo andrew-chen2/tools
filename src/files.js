@@ -177,7 +177,7 @@ const sendFile = async (file) => {
             if (is_settled) return;
             if (!conn.open) {
                 fail("Connection lost");
-                requestAnimationFrame;
+                return;
             }
 
             await waitForBufferDrain();
@@ -185,7 +185,7 @@ const sendFile = async (file) => {
             if (is_settled) return;
             if (!conn.open) {
                 fail("Connection lost");
-                requestAnimationFrame;
+                return;
             }
 
             const start = chunk_index * CHUNK_SIZE;
