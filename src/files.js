@@ -67,6 +67,7 @@ const connected = (peer_id) => {
     for (const url of download_urls) {
         URL.revokeObjectURL(url);
     }
+    download_urls.clear();
 }
 
 const disconnected = () => {
