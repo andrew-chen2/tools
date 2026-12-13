@@ -1,6 +1,7 @@
 header {
     background-color: lightgrey;
-    margin-bottom: 0.5em;
+    margin-bottom: 0.5rem;
+    padding-inline: 0.5rem;
 }
 
 h1 {
