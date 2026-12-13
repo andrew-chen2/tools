@@ -33,6 +33,7 @@ const peer = new Peer(MY_CODE);
 
 let conn = null;
 const incoming_files = new Map();
+const download_urls = new Set();
 
 // Helpers
 
@@ -61,6 +62,11 @@ const connected = (peer_id) => {
     conn_title.textContent = "You are connected to: " + peer_id;
     message.textContent = "";
     copy_btn.textContent = "Copy code";
+    file_list.innerHTML = "";
+    sent_list.innerHTML = "";
+    for (const url of download_urls) {
+        URL.revokeObjectURL(url);
+    }
 }
 
 const disconnected = () => {
@@ -80,6 +86,18 @@ const clearPendingAttempt = () => {
     clearTimeout(pending_timeout);
     pending_timeout = null;
 }
+
+const createDownloadLink = (blob, filename) => {
+    const url = URL.createObjectURL(blob);
+    download_urls.add(url);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.textContent = "Download file";
+
+    return a;
+};
 
 const sendFile = async (file) => {
     const CHUNK_SIZE = 64 * 1024;
@@ -220,16 +238,12 @@ const setupConnection = (new_conn, current_attempt = null) => {
 
             if (transfer.received_count == transfer.total_chunks) {
                 const blob = new Blob(transfer.chunks, { type: transfer.filetype });
-                const download_url = URL.createObjectURL(blob);
 
                 const span = document.createElement("span");
                 span.textContent = transfer.filename;
                 span.style.marginRight = "1rem";
 
-                const a = document.createElement("a");
-                a.href = download_url;
-                a.download = transfer.filename;
-                a.textContent = "Download file";
+                const a = createDownloadLink(blob, transfer.filename);
 
                 const li = document.createElement("li");
                 li.appendChild(span);
@@ -332,5 +346,11 @@ upload_form.addEventListener("submit", async (e) => {
 
     for (const file of files) {
         await sendFile(file);
+    }
+});
+
+window.addEventListener("beforeunload", () => {
+    for (const url of download_urls) {
+        URL.revokeObjectURL(url);
     }
 });
