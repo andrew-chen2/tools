@@ -35,6 +35,11 @@ let conn = null;
 const incoming_files = new Map();
 const download_urls = new Set();
 
+const MAX_FILE_SIZE = 512 * 1024 * 1024;
+const CHUNK_SIZE = 256 * 1024;
+const MAX_BUFFERED = 1024 * 1024;
+const MAX_CHUNKS = MAX_FILE_SIZE / CHUNK_SIZE;
+
 // Helpers
 
 let messageTimeout;
@@ -103,8 +108,6 @@ const createDownloadLink = (blob, filename) => {
 // File sending
 
 const sendFile = async (file) => {
-    const CHUNK_SIZE = 256 * 1024;
-    const MAX_BUFFERED = 1024 * 1024;
     const file_id = crypto.randomUUID();
     const total_chunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
     const data_channel = conn?.dataChannel;
@@ -175,10 +178,10 @@ const sendFile = async (file) => {
 
         if (state === "disconnected") {
             setTimeout(() => {
-                if (state != "connected" && state != "completed") {
+                if (peer_connection.iceConnectionState != "connected" && peer_connection.iceConnectionState != "completed") {
                     handleAbort();
                 }
-            }, 3000);
+            }, 5000);
         }
     };
 
@@ -289,10 +292,13 @@ const setupConnection = (new_conn, current_attempt = null) => {
             }
 
             const validated_chunks = Number.isInteger(data.total_chunks) && data.total_chunks > 0 ? data.total_chunks : 1;
+            const validated_filetype = typeof data.filetype === "string" ? data.filetype : "application/octet-stream";
+
+            if (validated_chunks > MAX_CHUNKS) return;
 
             incoming_files.set(data.file_id, {
                 filename: data.filename || "download",
-                filetype: data.filetype,
+                filetype: validated_filetype,
                 total_chunks: validated_chunks,
                 received_count: 0,
                 chunks: new Array(validated_chunks)
@@ -305,8 +311,21 @@ const setupConnection = (new_conn, current_attempt = null) => {
                 return;
             }
 
+            const buffer = data.buffer
+
+            const byte_length = buffer instanceof ArrayBuffer
+                ? buffer.byteLength
+                : ArrayBuffer.isView(buffer)
+                    ? buffer.byteLength
+                    : -1;
+
+            if (byte_length < 0 || byte_length > CHUNK_SIZE) {
+                incoming_files.delete(data.file_id);
+                return;
+            }
+
             if (transfer.chunks[data.chunk_index] === undefined) {
-                transfer.chunks[data.chunk_index] = data.buffer;
+                transfer.chunks[data.chunk_index] = buffer;
                 transfer.received_count++;
             }
 
@@ -418,6 +437,13 @@ upload_form.addEventListener("submit", async (e) => {
 
     upload_form.reset();
     transfer_btn.disabled = true;
+
+    for (const file of files) {
+        if (file.size > MAX_FILE_SIZE) {
+            alert("One or more files is too large!");
+            return;
+        }
+    }
 
     for (const file of files) {
         await sendFile(file);
