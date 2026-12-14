@@ -102,6 +102,7 @@ const createDownloadLink = (blob, filename) => {
     a.href = url;
     a.download = filename;
     a.textContent = "Download file";
+    a.target = "_blank";
 
     return a;
 };
