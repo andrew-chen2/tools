@@ -131,8 +131,9 @@ const setupConnection = (new_conn, current_attempt = null) => {
             if (message.length > 1000) return;
 
             const message_el = createMessageElement(message, true);
+            const at_bottom = messages_list.scrollHeight - messages_list.scrollTop <= messages_list.clientHeight + 1;
             messages_list.appendChild(message_el);
-            if (messages_list.scrollHeight - messages_list.scrollTop <= messages_list.clientHeight + 50) {
+            if (at_bottom) {
                 message_el.scrollIntoView();
             }
         }
