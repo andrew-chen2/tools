@@ -210,6 +210,8 @@ const sendFile = async (file) => {
             total_chunks
         });
 
+        let percentage = 0;
+
         for (let chunk_index = 0; chunk_index < total_chunks; chunk_index++) {
             if (is_settled) return;
             if (!conn.open) {
@@ -236,8 +238,11 @@ const sendFile = async (file) => {
                 buffer
             });
 
-            const percentage = file.size === 0 ? 100 : Math.round((end / file.size) * 100);
-            li.textContent = file.name + ` (${percentage}%)`;
+            const new_percentage = file.size === 0 ? 100 : Math.round((end / file.size) * 100);
+            if (percentage != new_percentage) {
+                percentage = new_percentage;
+                li.textContent = file.name + ` (${percentage}%)`;
+            }
         }
     } catch (err) {
         fail(err.message || "Transfer failed");
