@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat</title>
+    <link rel="stylesheet" href="src/style.css">
+    <link rel="stylesheet" href="src/chat.css">
+</head>
+
+<body>
+    <header>
+        <h1>Chat</h1>
+        <a href="index.html">Home</a>
+    </header>
+
+    <form id="conn-form">
+        <h3>Enter a code to start a connection</h3>
+        <label for="code-input">Code:</label>
+        <input id="code-input" type="text" required>
+        <button id="conn-btn" type="submit">Connect</button>
+        <span id="message"></span>
+    </form>
+
+    <div id="my-code-container">
+        <span>My code: </span>
+        <span id="my-code">------</span>
+        <button id="copy-btn" disabled>Copy code</button>
+        <span id="copy-message"></span>
+    </div>
+
+    <div id="conn-container">
+        <div style="display: flex; align-items: center;">
+            <h3 id="conn-title"></h3>
+            <div>
+                <button id="disconnect-btn">Disconnect</button>
+            </div>
+        </div>
+
+        <hr />
+
+        <div>
+        </div>
+    </div>
+
+    <script type="module" src="src/chat.js"></script>
+</body>
+
+</html>
