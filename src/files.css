@@ -5,17 +5,3 @@
 #conn-title {
     margin-right: 1rem;
 }
-
-header {
-    display: flex;
-    align-items: center;
-    justify-content: start;
-    background-color: lightgrey;
-    margin-bottom: 0.5rem;
-    gap: 1rem;
-    padding-inline: 0.5rem;
-}
-
-h4, h3, h1, ul {
-    margin-block: 0;
-}
