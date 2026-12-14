@@ -337,7 +337,7 @@ const setupConnection = (new_conn, current_attempt = null) => {
             }
 
             if (transfer.received_count == transfer.total_chunks) {
-                const blob = new Blob(transfer.chunks, { type: transfer.filetype });
+                const blob = new Blob(transfer.chunks, { type: /* transfer.filetype */"application/octet-stream" });
 
                 const span = document.createElement("span");
                 span.textContent = transfer.filename;
