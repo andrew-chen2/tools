@@ -31,7 +31,7 @@
     </div>
 
     <div id="conn-container">
-        <div style="display: flex; align-items: center;">
+        <div style="display: flex; align-items: center; flex-shrink: 0;">
             <h3 id="conn-title"></h3>
             <div>
                 <button id="disconnect-btn">Disconnect</button>
@@ -40,8 +40,13 @@
 
         <hr />
 
-        <div>
-        </div>
+        <h4>Messages</h4>
+        <div id="messages-list"></div>
+
+        <form id="message-form">
+            <input id="message-input" type="text" required autocomplete="off" placeholder="Type a message..." autofocus>
+            <button id="send-btn" type="submit" disabled>Send</button>
+        </form>
     </div>
 
     <script type="module" src="src/chat.js"></script>
