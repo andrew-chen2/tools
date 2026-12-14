@@ -144,6 +144,7 @@ const setupConnection = (new_conn, current_attempt = null) => {
 peer.on("open", (id) => {
     my_code.textContent = id;
     copy_btn.disabled = false;
+    conn_btn.disabled = false;
 });
 
 peer.on("connection", (incoming_conn) => {
