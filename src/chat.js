@@ -128,7 +128,7 @@ const setupConnection = (new_conn, current_attempt = null) => {
         if (data?.type === "MESSAGE") {
             const message = data.message;
             if (typeof message !== "string") return;
-
+            if (message.length > 1000) return;
 
             const message_el = createMessageElement(message, true);
             messages_list.appendChild(message_el);
