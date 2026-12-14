@@ -37,7 +37,8 @@ const download_urls = new Set();
 
 const MAX_FILE_SIZE = 512 * 1024 * 1024;
 const CHUNK_SIZE = 256 * 1024;
-const MAX_BUFFERED = 1024 * 1024;
+const MAX_BUFFERED = 4 * 1024 * 1024;
+const LOW_WATER = 1024 * 1024;
 const MAX_CHUNKS = MAX_FILE_SIZE / CHUNK_SIZE;
 
 // Helpers
@@ -115,7 +116,7 @@ const sendFile = async (file) => {
     
     if (!conn || !conn.open || !data_channel || !peer_connection) return;
 
-    data_channel.bufferedAmountLowThreshold = 64 * 1024;
+    data_channel.bufferedAmountLowThreshold = LOW_WATER;
 
     let is_settled = false;
     let active_low_listener = null;
@@ -247,7 +248,7 @@ const sendFile = async (file) => {
             is_settled = true;
             cleanup();
             li.textContent = file.name + " (Unconfirmed)";
-        }, 3000);
+        }, 10000);
     }
 }
 
