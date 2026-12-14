@@ -29,7 +29,7 @@ const file_list = document.getElementById("file-list");
 const sent_list = document.getElementById("sent-list");
 
 const MY_CODE = generateCode();
-const peer = new Peer(MY_CODE);
+const peer = new Peer("F" + MY_CODE);
 
 let conn = null;
 const incoming_files = new Map();
@@ -403,6 +403,11 @@ conn_form.addEventListener("submit", (e) => {
     if (input_code == MY_CODE) {
         conn_form.reset();
         setMessage("You can't connect to yourself!");
+        return;
+    }
+    if (!input_code.startsWith("F")) {
+        conn_form.reset();
+        setMessage("Invalid code.");
         return;
     }
 

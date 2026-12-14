@@ -28,7 +28,7 @@ const send_btn = document.getElementById("send-btn");
 const messages_list = document.getElementById("messages-list");
 
 const MY_CODE = generateCode();
-const peer = new Peer(MY_CODE);
+const peer = new Peer("C" + MY_CODE);
 
 let conn = null;
 
@@ -182,6 +182,11 @@ conn_form.addEventListener("submit", (e) => {
     if (input_code == MY_CODE) {
         conn_form.reset();
         setMessage("You can't connect to yourself!");
+        return;
+    }
+    if (!input_code.startsWith("C")) {
+        conn_form.reset();
+        setMessage("Invalid code.");
         return;
     }
 
