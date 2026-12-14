@@ -67,7 +67,6 @@ const connected = (peer_id) => {
     conn_container.style.display = "block";
     conn_title.textContent = "You are connected to: " + peer_id;
     message.textContent = "";
-    copy_btn.textContent = "Copy code";
     file_list.innerHTML = "";
     sent_list.innerHTML = "";
     for (const url of download_urls) {
