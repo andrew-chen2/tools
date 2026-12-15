@@ -28,8 +28,8 @@ const transfer_btn = document.getElementById("transfer-btn");
 const file_list = document.getElementById("file-list");
 const sent_list = document.getElementById("sent-list");
 
-const MY_CODE = generateCode();
-const peer = new Peer("F" + MY_CODE);
+const MY_CODE = "F" + generateCode();
+const peer = new Peer(MY_CODE);
 
 let conn = null;
 const incoming_files = new Map();

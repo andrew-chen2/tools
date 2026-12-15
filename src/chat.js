@@ -27,8 +27,8 @@ const send_btn = document.getElementById("send-btn");
 
 const messages_list = document.getElementById("messages-list");
 
-const MY_CODE = generateCode();
-const peer = new Peer("C" + MY_CODE);
+const MY_CODE = "C" + generateCode();
+const peer = new Peer(MY_CODE);
 
 let conn = null;
 
