@@ -168,10 +168,14 @@ peer.on("error", (err) => {
 
 // DOM event listeners
 
-copy_btn.addEventListener("click", () => {
+copy_btn.addEventListener("click", async () => {
     if (my_code.textContent != "") {
-        navigator.clipboard.writeText(my_code.textContent);
-        setCopyMessage("Copied to clipboard!");
+        try {
+            await navigator.clipboard.writeText(my_code.textContent);
+            setCopyMessage("Copied to clipboard!");
+        } catch {
+            setCopyMessage("Failed to copy!");
+        }
     }
 });
 
